@@ -3,49 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Global Private Call & Photo Share</title>
+    <title>Messenger Web</title>
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
     <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .login-container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; width: 350px; }
-        .login-container input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
-        .login-container button { width: 100%; padding: 12px; background: #007bff; border: none; color: white; border-radius: 8px; cursor: pointer; font-size: 16px; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
         
-        .main-container { display: none; width: 90%; max-width: 800px; height: 85vh; background: white; border-radius: 12px; flex-direction: column; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        .chat-header { background: #007bff; color: white; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
-        .connection-controls { display: flex; gap: 10px; }
-        .connection-controls input { flex: 1; padding: 8px; border-radius: 4px; border: none; font-size: 14px; }
-        .call-btn { background: #28a745; border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        /* Messenger Style Login */
+        .login-container { background: white; padding: 35px; border-radius: 15px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); text-align: center; width: 360px; }
+        .login-container h2 { color: #0084ff; font-size: 28px; margin-bottom: 10px; font-weight: bold; }
+        .login-container p { color: #65676b; font-size: 14px; margin-bottom: 25px; }
+        .login-container input { width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #ced4da; border-radius: 8px; font-size: 16px; background: #f5f6f7; outline: none; }
+        .login-container button { width: 100%; padding: 14px; background: #0084ff; border: none; color: white; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .login-container button:hover { background: #006dd3; }
+
+        /* Messenger Main UI */
+        .main-container { display: none; width: 100%; max-width: 900px; height: 90vh; background: white; border-radius: 15px; box-shadow: 0 12px 36px rgba(0,0,0,0.1); flex-direction: column; overflow: hidden; }
         
-        .video-box { display: none; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; background: #222; height: 220px; }
-        video { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: #444; }
+        /* Header */
+        .chat-header { background: white; padding: 15px 20px; border-bottom: 1px solid #e5e5e5; display: flex; justify-content: space-between; align-items: center; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 40px; height: 40px; background: #0084ff; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 18px; }
+        .status-text { font-size: 16px; font-weight: 600; color: #050505; }
+        .id-badge { font-size: 12px; color: #65676b; margin-top: 2px; }
+        .controls { display: flex; gap: 10px; align-items: center; }
+        .controls input { padding: 8px 12px; border: 1px solid #ced4da; border-radius: 20px; outline: none; font-size: 14px; }
+        .call-btn { background: #0084ff; border: none; color: white; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .call-btn:hover { background: #006dd3; }
+
+        /* Video Section */
+        .video-box { display: none; grid-template-columns: 1fr 1fr; gap: 12px; padding: 15px; background: #000; height: 260px; }
+        video { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; background: #222; }
+
+        /* Chat Body & Bubbles */
+        .chat-body { flex: 1; padding: 20px; overflow-y: auto; background: #ffffff; display: flex; flex-direction: column; gap: 10px; }
         
-        .chat-body { flex: 1; padding: 20px; overflow-y: auto; background: #e5ddd5; display: flex; flex-direction: column; gap: 15px; }
-        .preview-img { max-width: 250px; max-height: 250px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
-        .my-pic { align-self: flex-end; border: 3px solid #007bff; }
-        .friend-pic { align-self: flex-start; border: 3px solid #28a745; }
+        /* Messenger Style Photo Bubbles */
+        .msg-bubble { max-width: 60%; display: flex; flex-direction: column; }
+        .preview-img { max-width: 100%; max-height: 300px; border-radius: 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); object-fit: cover; }
         
-        .chat-footer { padding: 15px; background: #f0f2f5; display: flex; gap: 10px; align-items: center; border-top: 1px solid #ddd; }
-        .file-label { background: #6c757d; color: white; padding: 10px 15px; border-radius: 8px; cursor: pointer; }
+        .my-msg { align-self: flex-end; }
+        .my-msg .preview-img { border: 1px solid #0084ff; }
+        .friend-msg { align-self: flex-start; }
+        .friend-msg .preview-img { border: 1px solid #e4e6eb; }
+
+        /* Footer */
+        .chat-footer { padding: 15px 20px; background: white; display: flex; gap: 12px; align-items: center; border-top: 1px solid #e5e5e5; }
+        .file-label { background: #e4e6eb; color: #050505; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 20px; transition: 0.2s; }
+        .file-label:hover { background: #d8dadf; }
         input[type="file"] { display: none; }
+        .footer-placeholder { flex: 1; background: #f0f2f5; padding: 10px 15px; border-radius: 20px; color: #65676b; font-size: 14px; }
     </style>
 </head>
 <body>
 
     <div class="login-container" id="loginBox">
-        <h2>🔒 Private Secure Call</h2>
-        <p>কথা বলার আগে পাসওয়ার্ড দিন</p>
-        <input type="password" id="passwordInput" placeholder="Enter Password (1234)">
-        <button onclick="checkPassword()">Login</button>
+        <h2>messenger</h2>
+        <p>সরাসরি কানেক্ট করতে সিক্রেট পাসওয়ার্ড দিন</p>
+        <input type="password" id="passwordInput" placeholder="Password (যেমন: 1234)">
+        <button onclick="checkPassword()">Log In</button>
     </div>
 
     <div class="main-container" id="mainInterface">
         <div class="chat-header">
-            <div><strong>Your ID:</strong> <span id="my-id" style="color: #ffeb3b;">Connecting...</span></div>
-            <div class="connection-controls">
-                <input type="text" id="friendIdInput" placeholder="বন্ধুর ID এখানে বসান...">
-                <button class="call-btn" id="callBtn" onclick="startCall()">📞 Call & Connect</button>
+            <div class="user-info">
+                <div class="avatar">💬</div>
+                <div>
+                    <div class="status-text" id="status">Connecting...</div>
+                    <div class="id-badge">Your ID: <span id="my-id" style="font-weight: bold; color: #0084ff;">...</span></div>
+                </div>
+            </div>
+            <div class="controls">
+                <input type="text" id="friendIdInput" placeholder="Enter Friend's ID...">
+                <button class="call-btn" id="callBtn" onclick="startCall()">📞 Call</button>
             </div>
         </div>
 
@@ -54,12 +84,13 @@
             <video id="remoteVideo" autoplay playsinline></video>
         </div>
 
-        <div class="chat-body" id="chatBody"></div>
+        <div class="chat-body" id="chatBody">
+            </div>
 
         <div class="chat-footer">
-            <label class="file-label" for="photoInput">📷 Send Photo</label>
+            <label class="file-label" for="photoInput">📷</label>
             <input type="file" id="photoInput" accept="image/*" onchange="sendPhoto(event)">
-            <span id="fileName" style="color: #666; font-size: 14px;">কোনো ছবি সিলেক্ট করা হয়নি</span>
+            <div class="footer-placeholder" id="fileName">মেসেঞ্জারের মতো ফটো সিলেক্ট করে পাঠিয়ে দিন...</div>
         </div>
     </div>
 
@@ -74,29 +105,27 @@
             if (input === SECRET_PASSWORD) {
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('mainInterface').style.display = 'flex';
-                initPeer(); // লগইন সফল হলে PeerJS চালু হবে
+                initPeer();
             } else {
-                alert("ভুল পাসওয়ার্ড!");
+                alert("ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।");
             }
         }
 
-        // PeerJS ইনশিয়লাইজ করা
         function initPeer() {
             peer = new Peer();
 
             peer.on('open', (id) => {
                 document.getElementById('my-id').innerText = id;
+                document.getElementById('status').innerText = "Active Now";
             });
 
-            // অন্য প্রান্ত থেকে মেসেজ/ফটো আসলে তা রিসিভ করা
             peer.on('connection', (conn) => {
                 currentConn = conn;
                 setupChatBox(conn);
             });
 
-            // অন্য প্রান্ত থেকে কল আসলে রিসিভ করা
             peer.on('call', async (call) => {
-                if(confirm("আপনার বন্ধু আপনাকে কল দিচ্ছে। রিসিভ করবেন?")) {
+                if(confirm("Incoming Messenger Video Call... রিসিভ করবেন?")) {
                     document.getElementById('videoBox').style.display = 'grid';
                     localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                     document.getElementById('localVideo').srcObject = localStream;
@@ -109,16 +138,13 @@
             });
         }
 
-        // বন্ধুকে কল এবং চ্যাট কানেক্ট করা
         async function startCall() {
             const friendId = document.getElementById('friendIdInput').value;
             if (!friendId) return alert("বন্ধুর ID দিন!");
 
-            // চ্যাট কানেকশন
             currentConn = peer.connect(friendId);
             setupChatBox(currentConn);
 
-            // ভিডিও কল কানেকশন
             try {
                 document.getElementById('videoBox').style.display = 'grid';
                 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
@@ -129,43 +155,37 @@
                     document.getElementById('remoteVideo').srcObject = remoteStream;
                 });
             } catch (err) {
-                alert("ক্যামেরা/মাইক্রোফোন চালু করা যায়নি।");
+                alert("ক্যামেরা পারমিশন পাওয়া যায়নি।");
             }
         }
 
         function setupChatBox(conn) {
             conn.on('data', (data) => {
                 if (data.type === 'photo') {
-                    displayPhoto(data.payload, 'friend-pic');
+                    displayPhoto(data.payload, 'friend-msg');
                 }
             });
         }
 
-        // ফটো পাঠানো
         function sendPhoto(event) {
             const file = event.target.files[0];
             if (file && currentConn) {
+                document.getElementById('fileName').innerText = "Sending: " + file.name;
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     const base64Data = e.target.result;
-                    displayPhoto(base64Data, 'my-pic');
-                    // বন্ধুর কাছে পাঠানো
+                    displayPhoto(base64Data, 'my-msg');
                     currentConn.send({ type: 'photo', payload: base64Data });
+                    document.getElementById('fileName').innerText = "মেসেঞ্জারের মতো ফটো সিলেক্ট করে পাঠিয়ে দিন...";
                 };
                 reader.readAsDataURL(file);
             } else if (!currentConn) {
-                alert("আগে বন্ধুর ID দিয়ে Connect করুন!");
+                alert("আগে বন্ধুর ID দিয়ে ওপরে Call বাটনে চাপ দিয়ে কানেক্ট করুন!");
             }
         }
 
         function displayPhoto(src, className) {
             const chatBody = document.getElementById('chatBody');
-            const img = document.createElement('img');
-            img.src = src;
-            img.classList.add('preview-img', className);
-            chatBody.appendChild(img);
-            chatBody.scrollTop = chatBody.scrollHeight;
-        }
-    </script>
-</body>
-</html>
+            
+            const bubble = document.createElement('div');
+            bubble.classList.
